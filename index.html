@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Communication: Toddler · Preschool · School‑age · Adolescent | Pillitteri MCN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Active recall – forced with !important for reliable hiding */
+        .recall-mode .reveal-text {
+            background-color: #cbd5e1 !important;
+            color: transparent !important;
+            border-radius: 0.375rem !important;
+            padding: 0 0.25rem !important;
+            cursor: pointer !important;
+            transition: background-color 0.2s, color 0.2s !important;
+            box-shadow: inset 0 0 0 1px #94a3b8 !important;
+            display: inline-block !important;
+        }
+        .recall-mode .reveal-text:hover,
+        .recall-mode .reveal-text.revealed {
+            background-color: #fde047 !important;
+            color: #1e293b !important;
+            box-shadow: none !important;
+        }
+        .content-section { animation: fade 0.3s ease; }
+        @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .locked-section { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+        .quiz-feedback-correct { background-color: #dcfce7; border-left: 4px solid #22c55e; }
+        .quiz-feedback-wrong { background-color: #fee2e2; border-left: 4px solid #ef4444; }
+        .flip-card {
+            background-color: transparent;
+            height: 200px;
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            border-radius: 1rem;
+        }
+        .flip-card:hover .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 1rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        .flip-card-front { background-color: #1e293b; color: white; }
+        .flip-card-back { background-color: #0d9488; color: white; transform: rotateY(180deg); }
+        .comm-table th { background-color: #0f766e; color: white; }
+        .progress-bar { background: linear-gradient(90deg, #0f766e 0%, #14b8a6 100%); height: 6px; border-radius: 3px; }
+    </style>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { comm: { light: '#ccfbf1', DEFAULT: '#0f766e', dark: '#0f3a34' } } } } }
+    </script>
+</head>
+<body class="bg-slate-50 h-screen flex flex-col md:flex-row font-sans text-slate-800 overflow-hidden">
+
+    <!-- Mobile Header -->
+    <div class="md:hidden bg-comm-dark text-white p-4 flex justify-between items-center shadow-md z-30 shrink-0">
+        <button onclick="toggleMobileMenu()" class="text-white focus:outline-none z-40">
+            <i class="fa-solid fa-bars text-2xl"></i>
+        </button>
+        <h1 class="font-bold text-lg absolute left-1/2 transform -translate-x-1/2 pointer-events-none">
+            <i class="fa-solid fa-comments mr-2 text-comm-light"></i> Communication
+        </h1>
+        <div class="w-8"></div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="hidden md:flex flex-col w-full md:w-80 bg-white shadow-2xl h-full absolute md:relative z-30 transition-transform duration-300 shrink-0 border-r border-slate-200">
+        <div class="p-6 bg-gradient-to-br from-comm-dark to-comm text-white hidden md:block shrink-0">
+            <h1 class="font-black text-2xl tracking-wide"><i class="fa-solid fa-comments text-comm-light mr-2"></i> Communication</h1>
+            <p class="text-sm text-slate-300 mt-1 font-medium">Well clients: Toddler · Preschool · School‑age · Adolescent</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1 text-sm font-medium">
+                <li><button onclick="showSection('home')" id="btn-home" class="nav-btn w-full text-left px-6 py-3 bg-comm-light text-comm-dark border-r-4 border-comm-dark transition-colors"><i class="fa-solid fa-house w-6 nav-icon"></i><i class="fa-solid fa-lock w-6 hidden"></i> Home / Start</button></li>
+                <li><button onclick="showSection('foundations')" id="btn-foundations" class="nav-btn w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-chalkboard-user w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Foundations of Communication</button></li>
+                <li><button onclick="showSection('toddler')" id="btn-toddler" class="nav-btn w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-baby w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Toddler (1–3 years)</button></li>
+                <li><button onclick="showSection('preschool')" id="btn-preschool" class="nav-btn w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-face-smile w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Preschool (3–6 years)</button></li>
+                <li><button onclick="showSection('schoolage')" id="btn-schoolage" class="nav-btn w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-book-open w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> School‑age (6–12 years)</button></li>
+                <li><button onclick="showSection('adolescent')" id="btn-adolescent" class="nav-btn w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-people-arrows w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Adolescent (12–21 years)</button></li>
+                <li><button onclick="showSection('nursing')" id="btn-nursing" class="nav-btn w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-user-nurse w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Nursing Implications & Strategies</button></li>
+                <li><button onclick="showSection('mnemonics')" id="btn-mnemonics" class="nav-btn w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors border-t border-slate-200 mt-2 locked-section"><i class="fa-solid fa-brain w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Mnemonics & Review</button></li>
+                <li><button onclick="showSection('final_quiz_sec')" id="btn-final_quiz_sec" class="nav-btn w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-graduation-cap w-6 text-amber-500 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Final 50‑Item Exam</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="flex-1 h-full overflow-y-auto bg-slate-100 relative w-full">
+        <div class="fixed top-16 md:top-4 right-4 md:right-8 z-40 flex items-center bg-white/90 backdrop-blur px-4 py-3 rounded-full shadow-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleRecallMode()">
+            <span class="mr-3 text-sm font-bold text-slate-700 hidden md:inline"><i class="fa-solid fa-brain text-comm mr-1"></i> Active Recall</span>
+            <span class="mr-3 text-sm font-bold text-slate-700 md:hidden"><i class="fa-solid fa-brain text-comm"></i></span>
+            <button id="recall-toggle" class="w-12 h-6 bg-slate-300 rounded-full relative transition-colors duration-300 focus:outline-none shadow-inner pointer-events-none">
+                <div id="recall-knob" class="w-5 h-5 bg-white rounded-full absolute top-0.5 left-0.5 transition-transform duration-300 shadow"></div>
+            </button>
+        </div>
+
+        <div class="p-4 md:p-8 max-w-6xl mx-auto pb-32">
+
+            <!-- HOME Section -->
+            <section id="home" class="content-section flex flex-col items-center justify-center min-h-[80vh] text-center block">
+                <div class="bg-gradient-to-br from-slate-800 to-comm-dark text-white rounded-3xl shadow-2xl p-10 md:p-16 w-full relative overflow-hidden">
+                    <div class="absolute top-0 right-0 -mt-10 -mr-10 text-white opacity-5 pointer-events-none"><i class="fa-solid fa-children text-[20rem]"></i></div>
+                    <div class="relative z-10">
+                        <div class="bg-white/10 backdrop-blur-sm inline-block p-4 rounded-full text-comm-light mb-6 shadow-sm border border-white/20">
+                            <i class="fa-solid fa-comments text-5xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-300 mb-2 uppercase tracking-widest">Maternal & Child Health Nursing</h3>
+                        <h1 class="text-4xl md:text-6xl font-black text-white mb-6 leading-tight">Communication with Well Clients<br>Toddler · Preschool · School‑age · Adolescent</h1>
+                        <div class="bg-white/10 backdrop-blur inline-block px-6 py-3 rounded-full mb-10 border border-white/20">
+                            <p class="text-lg text-white font-medium">"Effective communication builds trust, reduces anxiety, and promotes cooperation." – Pillitteri</p>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
+                            <div class="stage-card bg-teal-500/20 p-3 rounded-2xl"><span class="font-black">Toddler</span><br><span class="text-xs">1–3 years</span></div>
+                            <div class="stage-card bg-teal-500/20 p-3 rounded-2xl"><span class="font-black">Preschool</span><br><span class="text-xs">3–6 years</span></div>
+                            <div class="stage-card bg-teal-500/20 p-3 rounded-2xl"><span class="font-black">School‑age</span><br><span class="text-xs">6–12 years</span></div>
+                            <div class="stage-card bg-teal-500/20 p-3 rounded-2xl"><span class="font-black">Adolescent</span><br><span class="text-xs">12–21 years</span></div>
+                        </div>
+                        <button onclick="unlockFirstSection()" class="mt-10 bg-comm hover:bg-comm-dark text-white font-black py-4 px-10 rounded-full shadow-xl transition-transform hover:scale-105 text-lg flex items-center mx-auto">
+                            Begin Lecture <i class="fa-solid fa-arrow-right ml-3"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Foundations of Communication -->
+            <section id="foundations" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-comm pb-3"><i class="fa-solid fa-chalkboard-user text-comm mr-4"></i> Foundations of Therapeutic Communication</h2>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-teal-50 p-5 rounded-xl">
+                            <p><span class="font-bold">Key elements:</span> <span class="reveal-text">Active listening, empathy, respect, developmentally appropriate language.</span></p>
+                            <p class="mt-3"><span class="font-bold">Barriers:</span> <span class="reveal-text">Medical jargon, interrupting, false reassurance, authority language.</span></p>
+                            <p><span class="font-bold">Therapeutic techniques:</span> <span class="reveal-text">Open‑ended questions, reflection, clarification, summarizing.</span></p>
+                        </div>
+                        <div>
+                            <canvas id="commChart" width="400" height="200" class="w-full h-auto bg-slate-50 p-2 rounded-xl shadow-inner"></canvas>
+                            <p class="text-xs text-center mt-2">Development of receptive and expressive language (approx.)</p>
+                        </div>
+                    </div>
+                    <div class="flip-card mt-6 w-full max-w-sm mx-auto">
+                        <div class="flip-card-inner"><div class="flip-card-front"><i class="fa-regular fa-lightbulb text-3xl mb-2"></i>Most important communication skill with children</div><div class="flip-card-back">Active listening and age‑appropriate vocabulary – meet the child at their developmental level.</div></div>
+                    </div>
+                    <button onclick="openQuiz('foundations')" class="mt-8 w-full bg-slate-800 text-white font-black py-4 rounded-xl">Take Quiz → Unlock Toddler</button>
+                </div>
+            </section>
+
+            <!-- Toddler (1–3 years) -->
+            <section id="toddler" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <div class="flex items-center gap-3"><div class="bg-comm w-10 h-10 rounded-full flex items-center justify-center text-white font-black">1</div><h2 class="text-2xl font-black">Toddler (1–3 years)</h2></div>
+                    <div class="grid md:grid-cols-2 gap-5 mt-4">
+                        <div>
+                            <p><span class="font-bold">Language milestones:</span> <span class="reveal-text">2‑word phrases by 24 months, 50+ words, telegraphic speech ("me go").</span></p>
+                            <p><span class="font-bold">Communication style:</span> <span class="reveal-text">Egocentric, "no" is favorite word, ritualistic, enjoys routines.</span></p>
+                            <p><span class="font-bold">Nursing tips:</span> <span class="reveal-text">Use simple concrete terms, offer limited choices (e.g., "red or blue cup?"), use play and demonstration, prepare for procedures with short notice.</span></p>
+                        </div>
+                        <div class="bg-teal-50 p-4 rounded-xl">
+                            <div class="flip-card h-44"><div class="flip-card-inner"><div class="flip-card-front">🚫 Communication mistake with toddler</div><div class="flip-card-back">Asking open‑ended "why" questions. Use directive, simple sentences.</div></div></div>
+                            <p class="mt-3"><span class="font-bold">Parent guidance:</span> <span class="reveal-text">Read picture books, name objects, respond to child's attempts, avoid correcting grammar harshly.</span></p>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('toddler')" class="mt-6 w-full bg-slate-800 text-white font-black py-4 rounded-xl">Quiz → Unlock Preschool</button>
+                </div>
+            </section>
+
+            <!-- Preschool (3–6 years) -->
+            <section id="preschool" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-2xl font-black">Preschooler (3–6 years)</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div>
+                            <p><span class="font-bold">Language:</span> <span class="reveal-text">900–2100 words, full sentences, asks 300+ questions/day, magical thinking.</span></p>
+                            <p><span class="font-bold">Communication traits:</span> <span class="reveal-text">Egocentric, concrete thinking, literal interpretation, imaginative play.</span></p>
+                            <p><span class="font-bold">Nursing strategies:</span> <span class="reveal-text">Use therapeutic play (dolls, puppets), give simple explanations, avoid euphemisms ("sugar pill"), prepare 1–2 hours ahead.</span></p>
+                        </div>
+                        <div class="bg-pink-50 p-4 rounded-xl">
+                            <p><span class="font-bold">Example for procedure:</span> <span class="reveal-text">"The doctor will use a flashlight to look in your ears. It will tickle."</span></p>
+                            <p class="mt-2"><span class="font-bold">Avoid:</span> <span class="reveal-text">"We're going to take blood" → say "We'll get a tiny drop from your finger."</span></p>
+                        </div>
+                    </div>
+                    <div class="progress-bar w-full my-4"></div>
+                    <button onclick="openQuiz('preschool')" class="w-full bg-slate-800 text-white font-black py-4 rounded-xl">Quiz → Unlock School‑age</button>
+                </div>
+            </section>
+
+            <!-- School‑age (6–12 years) -->
+            <section id="schoolage" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-2xl font-black">School‑age (6–12 years)</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div>
+                            <p><span class="font-bold">Cognitive:</span> <span class="reveal-text">Concrete operational thought – logical, cause‑effect, understanding of conservation.</span></p>
+                            <p><span class="font-bold">Communication style:</span> <span class="reveal-text">More cooperative, can describe symptoms, wants facts, likes collecting and rules.</span></p>
+                            <p><span class="font-bold">Nursing tips:</span> <span class="reveal-text">Give honest explanations, use diagrams/models, teach about body function, allow questions, prepare 2–3 days ahead for procedures.</span></p>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-xl">
+                            <p><span class="font-bold">Example for injection:</span> <span class="reveal-text">"This medicine will go into your muscle to help your body fight germs. It will feel like a quick pinch."</span></p>
+                            <p><span class="font-bold">Teach‑back:</span> <span class="reveal-text">Ask "What will you tell your mom about how to take this medicine?"</span></p>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('schoolage')" class="mt-6 w-full bg-slate-800 text-white font-black py-4 rounded-xl">Quiz → Unlock Adolescent</button>
+                </div>
+            </section>
+
+            <!-- Adolescent (12–21 years) -->
+            <section id="adolescent" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-2xl font-black">Adolescent (12–21 years)</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div>
+                            <p><span class="font-bold">Cognitive:</span> <span class="reveal-text">Formal operational – abstract, hypothetical, deductive reasoning.</span></p>
+                            <p><span class="font-bold">Communication characteristics:</span> <span class="reveal-text">Wants autonomy, may be rebellious, concerned with peer acceptance, identity formation.</span></p>
+                            <p><span class="font-bold">Nursing strategies:</span> <span class="reveal-text">Provide privacy, use HEEADSSS assessment, respect confidentiality, be nonjudgmental, offer evidence‑based information.</span></p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-xl">
+                            <p><span class="font-bold">Key opening line:</span> <span class="reveal-text">"Many teens your age have questions about [topic]. Is this something you'd like to talk about?"</span></p>
+                            <p><span class="font-bold">Confidentiality statement:</span> <span class="reveal-text">"What you tell me is private unless you are at risk of harming yourself or someone else."</span></p>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('adolescent')" class="mt-6 w-full bg-slate-800 text-white font-black py-4 rounded-xl">Quiz → Unlock Nursing Implications</button>
+                </div>
+            </section>
+
+            <!-- Nursing Implications & Strategies -->
+            <section id="nursing" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-2xl font-black">Nursing Implications & Communication Strategies</h2>
+                    <table class="w-full text-sm border mt-4 comm-table">
+                        <thead><tr><th class="p-2">Age group</th><th>Key strategies</th><th>What to avoid</th></tr></thead>
+                        <tbody>
+                            <tr class="border-b"><td class="p-2 font-bold">Toddler</td><td class="reveal-text">Simple directions, offer choices, use play, allow comfort object</td><td class="reveal-text">Long explanations, abstract terms, forced eye contact</td></tr>
+                            <tr class="border-b"><td class="p-2 font-bold">Preschool</td><td class="reveal-text">Therapeutic play, concrete terms, honest but simple, prepare 1–2h prior</td><td class="reveal-text">Euphemisms (e.g., "put to sleep"), medical jargon</td></tr>
+                            <tr class="border-b"><td class="p-2 font-bold">School‑age</td><td class="reveal-text">Logical explanations, teach‑back, diagrams, involve in care decisions</td><td class="reveal-text">Rushing, ignoring questions, tricking the child</td></tr>
+                            <tr class="border-b"><td class="p-2 font-bold">Adolescent</td><td class="reveal-text">Confidentiality, nonjudgmental attitude, open‑ended questions, listen actively</td><td class="reveal-text">Lecture, dismiss concerns, involve parents without permission (minor exceptions)</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="progress-bar w-full my-4"></div>
+                    <p class="text-sm">Therapeutic communication is <span class="reveal-text">patient‑centered, goal‑directed, and developmentally tailored</span> to reduce anxiety and build rapport.</p>
+                    <button onclick="openQuiz('nursing')" class="mt-6 w-full bg-slate-800 text-white font-black py-4 rounded-xl">Quiz → Unlock Mnemonics</button>
+                </div>
+            </section>
+
+            <!-- Mnemonics & Review -->
+            <section id="mnemonics" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-2xl font-black">Mnemonics & Quick Review</h2>
+                    <div class="grid md:grid-cols-2 gap-4 mt-4">
+                        <div class="bg-teal-100 p-4 rounded-xl"><span class="font-black">Preschool communication mnemonic:</span> <span class="reveal-text">"S.P.T." – Simple words, Play therapy, Truthful but brief.</span></div>
+                        <div class="bg-teal-100 p-4 rounded-xl"><span class="font-black">Adolescent HEEADSSS:</span> <span class="reveal-text">Home, Education, Eating, Activities, Drugs, Sexuality, Suicide, Safety.</span></div>
+                        <div class="bg-teal-100 p-4 rounded-xl"><span class="font-black">Toddler "No" phase:</span> <span class="reveal-text">Provide limited choices instead of yes/no questions.</span></div>
+                        <div class="bg-teal-100 p-4 rounded-xl"><span class="font-black">School‑age teach‑back:</span> <span class="reveal-text">"I.D.E.A." – Instruct, Demonstrate, Echo back, Assess understanding.</span></div>
+                    </div>
+                    <button onclick="openQuiz('final_quiz')" class="mt-6 w-full bg-amber-500 text-slate-900 font-black py-4 rounded-xl text-lg">🏆 Take Final 50‑Item Exam</button>
+                </div>
+            </section>
+
+            <!-- Final exam placeholder -->
+            <section id="final_quiz_sec" class="content-section hidden text-center p-12"><i class="fa-solid fa-graduation-cap text-6xl text-amber-400"></i><h2 class="text-3xl font-black mt-4">Final Comprehensive Exam</h2><button onclick="openQuiz('final_quiz')" class="mt-6 bg-slate-800 text-white px-10 py-4 rounded-full text-xl">Start 50‑Item Exam</button></section>
+        </div>
+    </main>
+
+    <!-- Quiz Modal -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 overflow-auto">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeQuiz()" class="absolute top-4 right-4 text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-2xl"></i></button>
+            <h2 id="quiz-title" class="text-2xl font-black mb-4"></h2>
+            <div id="quiz-questions-container" class="space-y-4"></div>
+            <button id="quiz-submit-btn" onclick="submitQuiz()" class="w-full bg-comm text-white py-3 rounded-xl mt-4 font-bold">Submit Answers</button>
+            <div id="quiz-result-container" class="hidden mt-4 p-4 bg-slate-100 rounded-xl"></div>
+        </div>
+    </div>
+
+    <script>
+        // QUIZ DATA (10 questions each section)
+        const quizzes = {
+            foundations: { title: "Foundations of Communication", next: "toddler", questions: [
+                {q: "Which is a therapeutic communication technique?", options:["Active listening","Medical jargon","False reassurance","Interrupting"], ans:0},
+                {q: "A barrier to communication with children is:", options:["Open‑ended questions","Use of play","Complex medical terms","Empathy"], ans:2},
+                {q: "Active listening involves:", options:["Planning your response","Maintaining eye contact and reflecting","Changing the subject","Speaking loudly"], ans:1},
+                {q: "Empathy is defined as:", options:["Feeling sorry for someone","Understanding the other's perspective","Agreeing with the patient","Solving problems"], ans:1},
+                {q: "The most important factor in child communication is:", options:["Age of parent","Developmental level of child","Nurse's age","Room lighting"], ans:1},
+                {q: "Which technique is NOT appropriate?", options:["Reflection","Clarification","Giving advice without being asked","Summarizing"], ans:2},
+                {q: "A nurse should avoid saying to a child:", options:["Tell me more","What happened next?","You'll be fine, don't worry (false reassurance)","I see"], ans:2},
+                {q: "Therapeutic communication with children should always be:", options:["Authoritarian","Developmentally appropriate","Indirect","Complex"], ans:1},
+                {q: "Open‑ended questions are most useful for:", options:["Toddlers","Preschoolers","School‑age and adolescents","Infants"], ans:2},
+                {q: "Nonverbal communication includes:", options:["Words","Tone of voice, posture, eye contact","Charts","Medication"], ans:1}
+            ] },
+            toddler: { title: "Toddler (1–3 years) Communication", next: "preschool", questions: [
+                {q: "By 24 months, a toddler should be able to:", options:["Speak 2‑word phrases","Recite alphabet","Ask 'why'","Read"], ans:0},
+                {q: "A toddler's favorite word is often:", options:["Yes","No","Why","Me"], ans:1},
+                {q: "How should a nurse offer choices to a toddler?", options:["Open‑ended questions","Limited binary choices (e.g., red or blue cup)","No choices","Long explanations"], ans:1},
+                {q: "The recommended way to prepare a toddler for a procedure is:", options:["2 weeks ahead","Right before, with simple concrete terms","Detailed medical description","Leave child uninformed"], ans:1},
+                {q: "Which is an example of egocentric communication in toddlers?", options:["Sharing toys","Referring to self only","Asking about others","Empathy"], ans:1},
+                {q: "A toddler says 'me go park'. This is called:", options:["Holophrasic speech","Telegraphic speech","Jargon","Babbling"], ans:1},
+                {q: "When a toddler resists the stethoscope, the nurse should:", options:["Force it","Use a toy stethoscope on a doll first","Skip auscultation","Ask the parent to hold child down"], ans:1},
+                {q: "Rituals and routines are important for toddlers because they provide:", options:["Security and predictability","Boredom","Anxiety","Freedom"], ans:0},
+                {q: "The nurse should speak to a toddler at which level?", options:["Eye level, using short phrases","From behind","Shouting","Whispering"], ans:0},
+                {q: "To gain cooperation, the nurse can say:", options:["Hold still or else","Let's listen to your teddy bear's heart first","You're bad","I will punish you"], ans:1}
+            ] },
+            preschool: { title: "Preschool (3–6 years) Communication", next: "schoolage", questions: [
+                {q: "A preschooler asks 'why' repeatedly. This indicates:", options:["Developmental curiosity","Defiance","Intellectual disability","Hearing loss"], ans:0},
+                {q: "Magical thinking leads preschoolers to believe:", options:["Illness is punishment","Germs cause disease","Medicine is candy","Doctors are friendly"], ans:0},
+                {q: "When preparing a preschooler for a shot, the nurse should avoid:", options:["Using a bandage","Saying 'it will hurt like a pinch'","Saying 'it's a sleep medicine'","Allowing a parent"], ans:2},
+                {q: "Therapeutic play with a doll helps the preschooler to:", options:["Understand procedure","Forget fear","Run away","Sleep"], ans:0},
+                {q: "A 4‑year‑old says 'my tummy has a monster'. This reflects:", options:["Concrete thinking","Abstract reasoning","Egocentrism","Lying"], ans:0},
+                {q: "How far in advance should you prepare a preschooler for a procedure?", options:["1 month","1–2 hours","1 day","1 week"], ans:1},
+                {q: "Which phrase is appropriate for a preschooler?", options:["The doctor will catheterize you","We'll put a small tube to help your pee","You will get a spinal tap","We need to intubate"], ans:1},
+                {q: "Preschoolers understand time best in terms of:", options:["Clock time","Calendar dates","Events (after snack)","Seasons"], ans:2},
+                {q: "A preschooler fears body intrusion. The nurse should:", options:["Let child handle equipment first","Forced restraint","Ignore fear","Send child away"], ans:0},
+                {q: "Imaginary friends are:", options:["Pathologic","Normal and can be used therapeutically","Sign of abuse","Always disappear by age 5"], ans:1}
+            ] },
+            schoolage: { title: "School‑age (6–12 years) Communication", next: "adolescent", questions: [
+                {q: "School‑age children think in which stage?", options:["Sensorimotor","Preoperational","Concrete operational","Formal operational"], ans:2},
+                {q: "A 9‑year‑old wants to know how the heart works. Best response:", options:["You're too young","Use a diagram to explain simply","Give a textbook","Ignore"], ans:1},
+                {q: "School‑age children can understand:", options:["Abstract concepts fully","Cause and effect","Complex philosophical ideas","All of the above"], ans:1},
+                {q: "Which technique works best for teaching self‑care to school‑age?", options:["Lecture","Return demonstration","Scolding","No teaching"], ans:1},
+                {q: "A child refuses medication. The nurse should:", options:["Hide in food","Explain why it helps and offer a reward","Force it","Withhold treatment"], ans:1},
+                {q: "School‑age children benefit from:", options:["Being part of decision making","Complete autonomy","No information","Secrecy"], ans:0},
+                {q: "The nurse should prepare a school‑age child for a procedure:", options:["3–4 weeks before","2–3 days before, step by step","10 minutes before","Never"], ans:1},
+                {q: "Which statement respects a school‑age child's need for control?", options:["You must do this","Would you like to choose which arm for the injection?","I don't care","Do it now"], ans:1},
+                {q: "Teach‑back method involves:", options:["Teacher repeats","Child explains in own words","Parent answers","Silence"], ans:1},
+                {q: "School‑age children fear:", options:["Darkness only","Loss of control and body injury","Abandonment","Strangers"], ans:1}
+            ] },
+            adolescent: { title: "Adolescent (12–21 years) Communication", next: "nursing", questions: [
+                {q: "Adolescents think at which cognitive level?", options:["Concrete operational","Formal operational","Preoperational","Sensorimotor"], ans:1},
+                {q: "The HEEADSSS assessment covers:", options:["Only physical exam","Psychosocial and risk behaviors","Vital signs","Immunizations"], ans:1},
+                {q: "When interviewing an adolescent, the nurse should:", options:["Always have parent present","Allow private time alone","Use jargon","Lecture about risks"], ans:1},
+                {q: "Confidentiality should be explained as:", options:["Absolute secrecy","Limits (harm to self/others)","No privacy","Parental access"], ans:1},
+                {q: "An adolescent says 'you wouldn't understand'. Best response:", options:["You're right","I'd like to try. Can you help me understand?","That's rude","Ignore"], ans:1},
+                {q: "Which is a leading cause of death in adolescents?", options:["Cancer","Motor vehicle crashes","Asthma","Suicide"], ans:1},
+                {q: "To discuss risky behaviors, the nurse should be:", options:["Judgmental","Nonjudgmental and open","Alarmist","Authoritarian"], ans:1},
+                {q: "An adolescent asks about sexual health. Nurse should:", options:["Refuse to answer","Provide accurate, confidential information","Notify parents immediately","Scold"], ans:1},
+                {q: "The 'S' in HEEADSSS stands for:", options:["Sleep","Suicide/Safety","School","Siblings"], ans:1},
+                {q: "When an adolescent has a different opinion, the nurse should:", options:["Argue","Validate and provide facts without forcing","Dismiss","Punish"], ans:1}
+            ] },
+            nursing: { title: "Nursing Implications & Strategies", next: "mnemonics", questions: [
+                {q: "For a toddler with separation anxiety, best approach is:", options:["Parent present","Keep child alone","Restrain","Give sedative"], ans:0},
+                {q: "Which is an example of developmentally appropriate communication for preschool?", options:["Use of therapeutic puppets","Detailed pathophysiology","Written instructions only","Long pre‑procedure wait"], ans:0},
+                {q: "School‑age child education should include:", options:["Diagrams and return demo","Abstract theories","Only parent teaching","No preparation"], ans:0},
+                {q: "Adolescent anticipatory guidance includes:", options:["STI prevention","Driving safety","Substance use","All of the above"], ans:3},
+                {q: "When a toddler screams during exam, the nurse should:", options:["Yell back","Continue calmly, use distraction","Leave the room","Force restraint"], ans:1},
+                {q: "A preschooler is crying before immunization. Best response:", options:["Don't be a baby","It's okay to cry, I'll hold your hand","I'll call your mom","You're bad"], ans:1},
+                {q: "To explain a CT scan to a 10‑year‑old, use:", options:["Donut‑like machine takes pictures","Radiation details","Scary terms","No explanation"], ans:0},
+                {q: "The nurse should ask an adolescent about substance use in:", options:["Public area","Private, nonjudgmental setting","In front of friends","With parents only"], ans:1},
+                {q: "For a hospitalized school‑age child, the nurse should:", options:["Encourage schoolwork continuation","Ignore academics","Send home","No books"], ans:0},
+                {q: "When a child is reluctant to talk, the nurse can:", options:["Use drawing or play","Force speech","Leave room","Tell them to be quiet"], ans:0}
+            ] }
+        };
+        // Build final 50 items (10 from each of the first 5 core sections)
+        let finalSet = [];
+        for(let s of ['foundations','toddler','preschool','schoolage','adolescent']) {
+            finalSet = finalSet.concat(quizzes[s].questions.slice(0,10));
+        }
+        while(finalSet.length < 50) finalSet.push({q:"Which technique builds rapport with an adolescent?", options:["Respecting confidentiality","Lecturing","Using medical jargon","Ignoring concerns"], ans:0});
+        quizzes['final_quiz'] = { title: "Final 50-Item Exam: Communication with Well Clients", next: null, questions: finalSet };
+
+        let unlockedSections = ['home'];
+        function unlockFirstSection() { if(!unlockedSections.includes('foundations')) { unlockedSections.push('foundations'); updateSidebarUI(); } showSection('foundations'); }
+        function showSection(s) { if(!unlockedSections.includes(s) && s!=='home') { alert("Complete the current section's quiz (≥75%) to unlock the next stage."); return; } document.querySelectorAll('.content-section').forEach(el=>el.classList.add('hidden')); document.getElementById(s)?.classList.remove('hidden'); if(window.innerWidth<768) document.getElementById('sidebar').classList.add('hidden'); document.querySelector('main').scrollTop=0; }
+        function updateSidebarUI() { document.querySelectorAll('.nav-btn').forEach(btn=>{ let sec=btn.id.replace('btn-',''); let locked=!unlockedSections.includes(sec) && sec!=='home'; if(locked){ btn.classList.add('locked-section'); btn.querySelector('.fa-lock')?.classList.remove('hidden'); btn.querySelector('.nav-icon')?.classList.add('hidden'); } else { btn.classList.remove('locked-section'); btn.querySelector('.fa-lock')?.classList.add('hidden'); btn.querySelector('.nav-icon')?.classList.remove('hidden'); } }); }
+        let currentQuiz=null;
+        function openQuiz(sec) { currentQuiz=sec; let qd=quizzes[sec]; document.getElementById('quiz-title').innerText=qd.title; let container=document.getElementById('quiz-questions-container'); container.innerHTML=''; qd.questions.forEach((q,idx)=>{ let html=`<div class="border p-3 rounded mb-3"><p class="font-bold">${idx+1}. ${q.q}</p>`; q.options.forEach((opt,oi)=>{ html+=`<label class="block"><input type="radio" name="q${idx}" value="${oi}"> ${opt}</label>`; }); html+=`<div class="feedback-${idx} text-sm mt-1"></div></div>`; container.innerHTML+=html; }); document.getElementById('quiz-modal').classList.remove('hidden'); document.getElementById('quiz-submit-btn').classList.remove('hidden'); document.getElementById('quiz-result-container').classList.add('hidden'); }
+        function closeQuiz() { document.getElementById('quiz-modal').classList.add('hidden'); }
+        function submitQuiz() { let qd=quizzes[currentQuiz]; let score=0; for(let i=0;i<qd.questions.length;i++){ let sel=document.querySelector(`input[name="q${i}"]:checked`); let correct=sel && parseInt(sel.value)===qd.questions[i].ans; if(correct) score++; let fb=document.querySelector(`.feedback-${i}`); if(fb){ let ansText=qd.questions[i].options[qd.questions[i].ans]; fb.innerHTML=correct?`<span class="text-green-600">✔ Correct</span>`:`<span class="text-red-600">✘ Wrong. Correct: ${ansText}</span>`; } } let pct=score/qd.questions.length*100; let resDiv=document.getElementById('quiz-result-container'); document.getElementById('quiz-submit-btn').classList.add('hidden'); resDiv.classList.remove('hidden'); if(pct>=75){ if(currentQuiz==='final_quiz'){ resDiv.innerHTML=`<div class="text-green-700 text-center font-bold">🎉 Score ${score}/${qd.questions.length} (${pct}%) – Communication Mastery Achieved!</div><button onclick="closeQuiz()" class="mt-2 bg-slate-800 text-white p-2 rounded w-full">Close</button>`; return; } if(qd.next && !unlockedSections.includes(qd.next)){ unlockedSections.push(qd.next); if(qd.next==='mnemonics') unlockedSections.push('final_quiz_sec'); updateSidebarUI(); } resDiv.innerHTML=`<div class="text-green-700">✅ Passed! ${score}/${qd.questions.length} (${pct}%)</div><button onclick="closeQuiz(); showSection('${qd.next}')" class="mt-2 bg-green-600 text-white p-2 rounded w-full">Unlock ${qd.next.charAt(0).toUpperCase()+qd.next.slice(1)}</button>`; } else { resDiv.innerHTML=`<div class="text-red-600">❌ Failed (${pct}%). Need 75%.</div><button onclick="openQuiz('${currentQuiz}')" class="mt-2 bg-slate-600 text-white p-2 rounded w-full">Try Again</button>`; } }
+        function toggleRecallMode() { let active=!document.body.classList.contains('recall-mode'); let toggle=document.getElementById('recall-toggle'), knob=document.getElementById('recall-knob'); if(active){ document.body.classList.add('recall-mode'); toggle.classList.add('bg-comm-dark'); knob.classList.add('translate-x-6'); } else { document.body.classList.remove('recall-mode'); toggle.classList.remove('bg-comm-dark'); knob.classList.remove('translate-x-6'); } }
+        function toggleMobileMenu() { let s=document.getElementById('sidebar'); s.classList.toggle('hidden'); }
+        window.addEventListener('load', function() {
+            new Chart(document.getElementById('commChart'), { type:'line', data:{ labels:['12 mo','24 mo','36 mo','5 yr','8 yr','12 yr'], datasets:[{ label:'Expressive vocabulary', data:[3,50,300,1500,3000,5000], borderColor:'#0f766e', backgroundColor:'rgba(15,118,110,0.1)', fill:true, tension:0.3 }] }, options:{ scales:{ y:{ title:{ display:true, text:'Number of words' } } } } });
+            updateSidebarUI();
+            document.querySelectorAll('.reveal-text').forEach(el => el.addEventListener('click', function() { if(document.body.classList.contains('recall-mode')) this.classList.toggle('revealed'); }));
+        });
+    </script>
+</body>
+</html>
